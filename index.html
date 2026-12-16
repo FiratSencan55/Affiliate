@@ -179,6 +179,22 @@ $("bExp").addEventListener("click",e=>copy(JSON.stringify(st),e.target));
 $("bImp").addEventListener("click",()=>{try{const d=JSON.parse($("tImp").value);if(!Array.isArray(d.snaps))throw 0;
  st=d;persist();$("sTag").value=st.tag||"";$("sMax").value=st.max||50;$("bMsg").textContent="Wiederhergestellt ✔ ("+st.snaps.length+" Einträge)"}
  catch(e){$("bMsg").textContent="Ungültiges Backup."}});
+function daily(){
+  const d=new Date();
+  if(d.getHours()<23)d.setDate(d.getDate()-1);
+  d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+  const day=d.toISOString().slice(0,10);
+  let box=$("daily");
+  if(!box){box=document.createElement("div");box.id="daily";box.className="card";$("v-report").prepend(box)}
+  const top=st.snaps.filter(s=>s.day===day).sort((a,b)=>a.rank-b.rank).slice(0,5);
+  box.innerHTML="<b>🕚 23-Uhr-Bericht vom "+day.split("-").reverse().join(".")+"</b>"+
+    (top.length?top.map(s=>"<p>Platz "+s.rank+" · "+esc(s.title)+" ("+esc(s.cat)+")</p>").join("")
+    :'<p class="mut">Keine Produkte erfasst.</p>');
+}
+daily();
+setInterval(daily,30000);
+document.addEventListener("visibilitychange",daily);
+$("fAdd").addEventListener("submit",daily);
 
 render();
 })();

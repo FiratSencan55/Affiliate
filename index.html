@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Affiliate">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Affiliate-Agent</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#111;--mut:#666;--ac:#ff9900;--hd:#232f3e;--bd:#ddd}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--card:#1c1c1e;--tx:#eee;--mut:#999;--hd:#000;--bd:#333}}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:80px}
+header{background:var(--hd);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;font-weight:600;font-size:18px}
+main{padding:12px;max-width:700px;margin:auto}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;font-size:16px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{font-size:16px;padding:12px;border:0;border-radius:10px;background:var(--ac);color:#000;font-weight:600;width:100%;margin-top:10px}
+button.sec{background:var(--bd);color:var(--tx)}
+button.sm{width:auto;padding:7px 10px;font-size:14px;margin:6px 6px 0 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--mut);margin:0;border-radius:0;font-size:13px;padding:10px 4px}
+nav button.on{color:var(--ac)}
+.hidden{display:none}
+.sc{float:right;background:var(--ac);color:#000;border-radius:20px;padding:3px 10px;font-weight:700}
+.mut{color:var(--mut);font-size:13px}
+.msg{min-height:18px;font-size:14px;color:var(--ac);margin-top:6px}
+textarea{min-height:120px;font-size:14px}
+</style>
+</head>
+<body>
+<header>📈 Amazon.de Affiliate-Agent</header>
+<main>
+
+<section id="v-report">
+  <div class="card"><div class="row">
+    <div><label for="rDay">Datum</label><input type="date" id="rDay"></div>
+  </div><p class="mut">Top-Produkte des Tages · Trend = Rangentwicklung der letzten 7 Tage. Provision ist eine Schätzung, der Rang ist kein exakter Verkaufswert.</p></div>
+  <div id="list"></div>
+</section>
+
+<section id="v-add" class="hidden">
+  <form class="card" id="fAdd">
+    <label for="aUrl">Amazon-Link oder ASIN</label>
+    <input id="aUrl" placeholder="https://www.amazon.de/dp/B0..." autocomplete="off">
+    <label for="aTitle">Produktname</label><input id="aTitle">
+    <label for="aCat">Kategorie</label><select id="aCat"></select>
+    <div class="row">
+      <div><label for="aPrice">Preis €</label><input id="aPrice" inputmode="decimal"></div>
+      <div><label for="aRank">Listenplatz</label><input id="aRank" inputmode="numeric"></div>
+    </div>
+    <div class="row">
+      <div><label for="aRating">Sterne</label><input id="aRating" inputmode="decimal" placeholder="4,5"></div>
+      <div><label for="aRev">Bewertungen</label><input id="aRev" inputmode="numeric"></div>
+    </div>
+    <label for="aList">Liste</label>
+    <select id="aList"><option value="aufsteiger">Aufsteiger des Tages</option><option value="bestseller">Bestseller</option></select>
+    <label for="aDay">Datum</label><input type="date" id="aDay">
+    <button type="submit">Speichern</button>
+    <div class="msg" id="aMsg" aria-live="polite"></div>
+  </form>
+</section>
+
+<section id="v-set" class="hidden">
+  <div class="card">
+    <label for="sTag">Partner-ID (endet auf -21)</label><input id="sTag" placeholder="deineid-21" autocapitalize="off">
+    <label for="sMax">Maximaler Preis €</label><input id="sMax" inputmode="decimal">
+    <button type="button" id="sSave">Einstellungen speichern</button>
+    <div class="msg" id="sMsg" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <b>Datensicherung</b>
+    <p class="mut">Daten liegen nur auf diesem iPhone. Regelmäßig sichern (z. B. in Notizen oder iCloud Drive einfügen).</p>
+    <button type="button" class="sec" id="bExp">Backup kopieren</button>
+    <label for="tImp">Backup einfügen</label><textarea id="tImp"></textarea>
+    <button type="button" class="sec" id="bImp">Backup wiederherstellen</button>
+    <div class="msg" id="bMsg" aria-live="polite"></div>
+  </div>
+</section>
+
+</main>
+<nav>
+  <button type="button" data-v="report" class="on">🏆 Report</button>
+  <button type="button" data-v="add">➕ Produkt</button>
+  <button type="button" data-v="set">⚙️ Einstellungen</button>
+</nav>
+
+<script>
+(function(){
+const CATS={"Küche, Haushalt & Wohnen":{r:.05,f:90,reel:"Vorher/Nachher-Reel: Alltagsproblem zeigen, dann „{p}“ als Lösung (15 s)",tags:"#haushaltstipps #amazonfinds #lifehacks"},
+"Beauty":{r:.04,f:90,reel:"„Get ready with me“ mit „{p}“, Ergebnis in Nahaufnahme",tags:"#beautyroutine #amazonbeauty #skincare"},
+"Fashion":{r:.06,f:80,reel:"Outfit-Transition: 3 Looks mit „{p}“",tags:"#outfitinspo #amazonfashion #ootd"},
+"Sport & Freizeit":{r:.04,f:75,reel:"„Das nutze ich jeden Tag“ – „{p}“ beim Training",tags:"#fitness #homeworkout #amazonfinds"},
+"Auto & Motorrad":{r:.05,f:70,reel:"„Must-have fürs Auto“ – „{p}“ im Einsatz",tags:"#autozubehör #carhacks #amazonfinds"},
+"Elektronik & Foto":{r:.025,f:65,reel:"„Gadget unter 50 €“ – Unboxing + 3 Funktionen von „{p}“",tags:"#gadgets #techfinds #amazonfinds"},
+"Sonstiges":{r:.03,f:50,reel:"„Amazon-Fund der Woche“: „{p}“ zeigen, Nutzen in einem Satz",tags:"#amazonfinds #amazonde"}};
+const W={demand:.30,momentum:.25,earning:.20,trust:.10,insta:.15};
+const KEY="affAgent.v1";
+let st=load();
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.snaps))return s}catch(e){}return{tag:"",max:50,snaps:[]}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(st))}
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const num=v=>{const n=parseFloat(String(v||"").trim().replace(",","."));return isFinite(n)?n:NaN};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>n.toFixed(2).replace(".",",")+" €";
+
+Object.keys(CATS).forEach(c=>{const o=document.createElement("option");o.textContent=c;$("aCat").appendChild(o)});
+$("rDay").value=$("aDay").value=today();
+$("sTag").value=st.tag;$("sMax").value=st.max;
+
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.v)));
+function show(v){document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!=="v-"+v));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="report")render();window.scrollTo(0,0)}
+
+function asinOf(s){s=String(s||"").trim();const m=s.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i);if(m)return m[1].toUpperCase();
+ return /^[A-Z0-9]{10}$/i.test(s)?s.toUpperCase():null}
+
+$("fAdd").addEventListener("submit",e=>{e.preventDefault();const m=$("aMsg");
+ const asin=asinOf($("aUrl").value),title=$("aTitle").value.trim(),price=num($("aPrice").value),rank=Math.round(num($("aRank").value));
+ let rating=num($("aRating").value),rev=Math.round(num($("aRev").value));const day=$("aDay").value||today();
+ if(!asin){m.textContent="Keine gültige ASIN/kein /dp/-Link erkannt.";return}
+ if(!title){m.textContent="Bitte Produktname eingeben.";return}
+ if(!(price>0)){m.textContent="Bitte gültigen Preis eingeben.";return}
+ if(!(rank>=1)){m.textContent="Bitte Listenplatz ≥ 1 eingeben.";return}
+ rating=isFinite(rating)?Math.min(5,Math.max(0,rating)):0;rev=isFinite(rev)&&rev>0?rev:0;
+ st.snaps=st.snaps.filter(s=>!(s.day===day&&s.asin===asin));
+ st.snaps.push({day,asin,title,cat:$("aCat").value,price,rank,rating,rev,list:$("aList").value});persist();
+ m.textContent=price>st.max?"Gespeichert – liegt aber über deinem Maximalpreis.":"Gespeichert ✔ ("+title.slice(0,30)+")";
+ ["aUrl","aTitle","aPrice","aRank","aRating","aRev"].forEach(i=>$(i).value="");$("aUrl").focus()});
+
+function score(s,day){const c=CATS[s.cat]||CATS.Sonstiges;
+ const start=new Date(day);start.setDate(start.getDate()-7);const sd=start.toISOString().slice(0,10);
+ const h=st.snaps.filter(x=>x.asin===s.asin&&x.day>=sd&&x.day<day).sort((a,b)=>a.day<b.day?-1:1);
+ let mom,trend;if(h.length){const o=h[0].rank;mom=Math.max(0,Math.min(100,(o-s.rank)/o*200));trend="Rang "+o+" → "+s.rank}
+ else{mom=s.list==="aufsteiger"?60:30;trend="neu"}
+ const earn=s.price/1.19*c.r,dem=Math.max(0,100-(s.rank-1)),ern=Math.min(100,earn/2*100),
+ tr=s.rating/5*60+Math.min(40,s.rev/500*40);
+ return{sc:Math.round((W.demand*dem+W.momentum*mom+W.earning*ern+W.trust*tr+W.insta*c.f)*10)/10,earn,rate:c.r,trend,c}}
+
+function link(a){return"https://www.amazon.de/dp/"+a+(st.tag?"?tag="+encodeURIComponent(st.tag):"")}
+function caption(s,r){return"Werbung | "+s.title+" für "+eur(s.price)+" 🔥\n\nLink in Bio 👆\n\n"+r.c.tags+" #werbung #anzeige\n\n(Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.)"}
+
+let current=[];
+function render(){const day=$("rDay").value||today();
+ current=st.snaps.filter(s=>s.day===day&&s.price<=st.max).map(s=>({s,r:score(s,day)})).sort((a,b)=>b.r.sc-a.r.sc).slice(0,20);
+ const L=$("list");
+ if(!current.length){L.innerHTML='<div class="card mut">Für diesen Tag sind noch keine Produkte erfasst. Tippe unten auf „➕ Produkt“.</div>';return}
+ L.innerHTML=current.map((x,i)=>{const s=x.s,r=x.r;return'<div class="card"><span class="sc">'+r.sc+'</span><b>'+(i+1)+'. '+esc(s.title)+'</b>'+
+ '<div class="mut">'+esc(s.cat)+' · '+eur(s.price)+' · '+esc(r.trend)+(s.list==="aufsteiger"?" 🔥":"")+'</div>'+
+ '<div class="mut">Provision '+(r.rate*100).toFixed(1).replace(".",",")+' % ≈ '+eur(r.earn)+' pro Verkauf</div>'+
+ '<p>🎬 '+esc(r.c.reel.replace("{p}",s.title.slice(0,45)))+'</p>'+
+ '<button type="button" class="sm" data-a="link" data-i="'+i+'">Link kopieren</button>'+
+ '<button type="button" class="sm" data-a="cap" data-i="'+i+'">Caption kopieren</button>'+
+ '<button type="button" class="sm sec" data-a="open" data-i="'+i+'">Öffnen</button>'+
+ '<button type="button" class="sm sec" data-a="del" data-i="'+i+'">Löschen</button></div>'}).join("")+
+ (st.tag?"":'<div class="card mut">⚠️ Partner-ID fehlt – in den Einstellungen eintragen, sonst erhältst du keine Provision.</div>')}
+
+$("list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const x=current[+b.dataset.i];if(!x)return;
+ if(b.dataset.a==="link")copy(link(x.s.asin),b);
+ else if(b.dataset.a==="cap")copy(caption(x.s,x.r),b);
+ else if(b.dataset.a==="open")window.open(link(x.s.asin),"_blank");
+ else if(b.dataset.a==="del"&&confirm("Eintrag löschen?")){st.snaps=st.snaps.filter(s=>s!==x.s);persist();render()}});
+$("rDay").addEventListener("change",render);
+
+function copy(t,b){const done=()=>{const o=b.textContent;b.textContent="Kopiert ✔";setTimeout(()=>b.textContent=o,1200)};
+ if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>prompt("Kopieren:",t));else prompt("Kopieren:",t)}
+
+$("sSave").addEventListener("click",()=>{const t=$("sTag").value.trim(),m=num($("sMax").value);
+ if(t&&!/^[a-z0-9-]+-21$/i.test(t)){$("sMsg").textContent="Partner-ID sollte auf -21 enden.";return}
+ st.tag=t;st.max=m>0?Math.min(m,10000):50;$("sMax").value=st.max;persist();$("sMsg").textContent="Gespeichert ✔"});
+$("bExp").addEventListener("click",e=>copy(JSON.stringify(st),e.target));
+$("bImp").addEventListener("click",()=>{try{const d=JSON.parse($("tImp").value);if(!Array.isArray(d.snaps))throw 0;
+ st=d;persist();$("sTag").value=st.tag||"";$("sMax").value=st.max||50;$("bMsg").textContent="Wiederhergestellt ✔ ("+st.snaps.length+" Einträge)"}
+ catch(e){$("bMsg").textContent="Ungültiges Backup."}});
+
+render();
+})();
+</script>
+</body>
+</html>
